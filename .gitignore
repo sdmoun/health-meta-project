@@ -1,0 +1,16 @@
+# Virtual environment
+health_meta_env/
+
+# Data (too large for GitHub)
+data/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Results (generated files)
+results/models/
+results/logs/
