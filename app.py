@@ -339,10 +339,31 @@ else:
             "own sensor data."
         )
 
+# ─── Model Performance Section ───────────────────────
+st.markdown("---")
+st.subheader("📊 Model Performance")
+
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Baseline CNN", "83.5%", 
+            "LOOCV across 15 subjects")
+col2.metric("MAML Average", "83.0%",
+            "5-shot adaptation")
+col3.metric("MAML Best Case", "88.0%",
+            "Peak performance")
+col4.metric("MAML Hardest Cases", "+31.2%",
+            "Improvement on S10")
+
+st.markdown(
+    "**Key Finding:** MAML shows strongest improvements "
+    "for subjects where standard CNN struggles most "
+    "(S10: +31.2%, S17: +22.3%, S14: +11.7%)"
+)
+
 # ─── Footer ──────────────────────────────────────────
 st.markdown("---")
 st.markdown(
     "Built with PyTorch + MAML | "
-    "Dataset: WESAD | "
+    "Dataset: WESAD (15 subjects) | "
+    "Evaluation: Leave-One-Out Cross Validation | "
     "Explainability: SHAP"
 )
