@@ -72,6 +72,31 @@ pip install streamlit jupyter
 streamlit run app.py
 ```
 
+The app provides two modes:
+- **Demo Mode:** Test on held-out WESAD subjects (S16, S17)
+- **Upload Mode:** Analyze your own sensor data
+
+### Upload Mode
+
+Upload Mode accepts CSV files with columns: `BVP, EDA, ACC_x, ACC_y, ACC_z`
+
+**Important Notes:**
+- Best results with real physiological sensor data (Empatica E4, Fitbit, etc.)
+- The model was trained using subject-specific preprocessing
+- CSV-based uploads may show distribution mismatches
+- **For accurate testing, use Demo Mode with WESAD test subjects (S16, S17)**
+
+**Demo Mode (Recommended for Testing):**
+- Click "Demo Mode - WESAD Test Subjects"
+- Select S16 or S17 (never seen during training)
+- Automatic preprocessing using correct WESAD pipeline
+- Produces accurate results
+
+**Upload Mode (For Your Own Data):**
+- Use real wearable sensor data (not synthetic/simulated)
+- Ensure CSV has proper sensor calibration
+- Upload your own data for real-world testing
+
 ### Run Notebooks in Order
 1. 01_data_exploration.ipynb
 2. 02_preprocessing.ipynb (handled in src/)

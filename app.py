@@ -24,7 +24,7 @@ st.set_page_config(
 def load_model():
     model = CNN1D()
     model.load_state_dict(
-        torch.load('results/models/maml_model.pth',
+        torch.load('results/models/maml_improved.pth',
                    map_location='cpu')
     )
     return MAML(model)
@@ -195,13 +195,22 @@ else:
         "`BVP, EDA, ACC_x, ACC_y, ACC_z`"
     )
     st.info(
-        "💡 Try with our simulated data files: "
-        "`data/simulated_user1.csv`, "
-        "`data/simulated_user2.csv`"
+        "💡 Try with real exported WESAD data: "
+        "`data/real_S16_upload.csv` or "
+        "`data/real_S17_upload.csv`. "
+        "For best results use real wearable sensor data "
+        "(BVP, EDA, ACC) not simulated signals."
     )
 
     uploaded = st.file_uploader(
         "Choose a CSV file", type=['csv']
+    )
+
+    st.warning(
+        "⚠️ Note: Synthetically generated signals may not "
+        "produce accurate predictions. For best results "
+        "use real physiological sensor data from wearable "
+        "devices or exported WESAD CSV files (data/real_S16_upload.csv)."
     )
 
     if uploaded:
@@ -257,15 +266,22 @@ else:
                 acc_mag[:min_len]
             ], axis=1)
 
-            # Normalize
+            # Load WESAD training statistics for z-score normalization
+            train_mean = np.load('data/processed/train_mean.npy')
+            train_std  = np.load('data/processed/train_std.npy')
+
+            # Z-score normalize using WESAD training distribution
             for i in range(signals.shape[1]):
-                sig_min = signals[:, i].min()
-                sig_max = signals[:, i].max()
-                if sig_max - sig_min > 0:
+                if train_std[i] > 0:
                     signals[:, i] = (
-                        (signals[:, i] - sig_min) /
-                        (sig_max - sig_min)
+                        (signals[:, i] - train_mean[i]) /
+                        train_std[i]
                     )
+                # Clip to reasonable range to avoid outliers
+                signals[:, i] = np.clip(signals[:, i], -3, 3)
+
+                # Scale to [0,1] range that model expects
+                signals[:, i] = (signals[:, i] + 3) / 6
 
             # Sliding windows
             window_size = 320
@@ -283,11 +299,28 @@ else:
 
         # Adapt and predict
         with st.spinner("Adapting MAML to your data..."):
-            # Use first 10 windows as support set
-            # (5 labeled as baseline, 5 as stress)
-            support_X = torch.FloatTensor(X_upload[:10])
+            # Smarter support set selection:
+            # Take baseline from early part (likely resting)
+            # Take stress from middle part (likely activity)
+            n = len(X_upload)
+            baseline_candidates = list(range(0, max(1, n // 4)))
+            stress_candidates = list(range(n // 3, min(n, 2 * n // 3)))
+
+            import random
+            n_support = 5
+            baseline_support = random.sample(
+                baseline_candidates,
+                min(n_support, len(baseline_candidates))
+            )
+            stress_support = random.sample(
+                stress_candidates,
+                min(n_support, len(stress_candidates))
+            )
+
+            support_indices = baseline_support + stress_support
+            support_X = torch.FloatTensor(X_upload[support_indices])
             support_y = torch.LongTensor(
-                [0,0,0,0,0,1,1,1,1,1]
+                [0] * len(baseline_support) + [1] * len(stress_support)
             )
 
             adapted = maml.inner_loop(support_X, support_y)
@@ -344,19 +377,19 @@ st.markdown("---")
 st.subheader("📊 Model Performance")
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Baseline CNN", "83.5%", 
-            "LOOCV across 15 subjects")
-col2.metric("MAML Average", "83.0%",
-            "5-shot adaptation")
-col3.metric("MAML Best Case", "88.0%",
-            "Peak performance")
-col4.metric("MAML Hardest Cases", "+31.2%",
-            "Improvement on S10")
+col1.metric("MAML Stress Recall", "93.0%",
+            "5-shot adaptation (IMPROVED)")
+col2.metric("Stress Recall Improvement", "+78.8%",
+            "From 52% to 93%")
+col3.metric("Overall Accuracy", "78.0%",
+            "Few-shot test set (S16, S17)")
+col4.metric("Stress F1-Score", "0.809",
+            "Precision-Recall balance")
 
 st.markdown(
-    "**Key Finding:** MAML shows strongest improvements "
-    "for subjects where standard CNN struggles most "
-    "(S10: +31.2%, S17: +22.3%, S14: +11.7%)"
+    "**Key Finding:** Weighted loss + balanced data training "
+    "dramatically improved stress detection. Model now catches 93% "
+    "of stress episodes using only 5 examples per class for adaptation."
 )
 
 # ─── Footer ──────────────────────────────────────────

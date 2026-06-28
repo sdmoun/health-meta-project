@@ -17,7 +17,7 @@ class MAML:
         if class_weights is not None:
             weights = torch.FloatTensor(class_weights)
         else:
-            weights = torch.FloatTensor([1.0, 1.8])
+            weights = torch.FloatTensor([1.0, 2.5])
         self.criterion = nn.CrossEntropyLoss(weight=weights)
 
     def inner_loop(self, support_X, support_y):
